@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolirana — Marcador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#16241B;
+    --bg-deep2:#203524;
+    --panel:#22342A;
+    --wood:#6B4226;
+    --wood-dark:#3A2315;
+    --brass:#D4A24C;
+    --brass-bright:#F0C674;
+    --chalk:#F4F1E8;
+    --chalk-dim:#C9C5B8;
+    --frog:#5B8C4A;
+    --frog-dark:#3E6334;
+    --silver:#C9C9C9;
+    --bronze:#B5651D;
+    --font-display:'Anton', sans-serif;
+    --font-hand:'Caveat', cursive;
+    --font-body:'Manrope', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:var(--font-body);
+    color:var(--chalk);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .stage{
+    position:relative;
+    width:100%;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 12% -10%, #2c4734 0%, transparent 55%),
+      radial-gradient(circle at 115% 115%, #1a2c20 0%, transparent 50%),
+      var(--bg-deep);
+  }
+  .stage::before{
+    content:'';
+    position:absolute; inset:0;
+    background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 2px, transparent 2px 26px);
+    pointer-events:none;
+  }
+  .app-wrap{ position:relative; width:100%; max-width:460px; }
+  .app-header{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    margin-bottom:10px;
+  }
+  .app-header .logo-frog{ font-size:1.8rem; }
+  .app-header h1{
+    font-family:var(--font-display);
+    font-size:1.4rem; letter-spacing:3px;
+    color:var(--brass-bright); margin:0; text-transform:uppercase;
+    text-shadow:0 2px 0 rgba(0,0,0,.4);
+  }
+  .frame{
+    border:12px solid var(--wood);
+    border-radius:28px;
+    background:linear-gradient(165deg, var(--bg-deep2), var(--bg-deep));
+    box-shadow: inset 0 0 0 3px var(--wood-dark), inset 0 2px 4px rgba(255,255,255,.07), 0 25px 60px rgba(0,0,0,.55);
+    overflow:hidden;
+  }
+  .frame-inner{ padding:24px 22px 28px; min-height:120px; }
+
+  .eyebrow{
+    font-family:var(--font-hand); font-size:1.35rem; color:var(--brass);
+    margin:0 0 2px;
+  }
+  .title{
+    font-family:var(--font-display); font-size:clamp(1.7rem,7vw,2.4rem);
+    margin:0 0 14px; color:var(--chalk); letter-spacing:1px; text-transform:uppercase;
+  }
+  .hint{ font-size:.85rem; color:var(--chalk-dim); margin:4px 0 14px; line-height:1.5; }
+
+  .info{
+    margin-bottom:18px; background:rgba(0,0,0,.18);
+    border:1px solid var(--wood-dark); border-radius:12px; padding:10px 14px; font-size:.85rem; color:var(--chalk-dim);
+  }
+  .info summary{ cursor:pointer; font-weight:700; color:var(--brass-bright); }
+  .info p{ margin:8px 0 0; line-height:1.55; }
+
+  .field{
+    display:flex; flex-direction:column; gap:6px; margin-bottom:16px;
+    font-size:.8rem; color:var(--chalk-dim); font-weight:700;
+    text-transform:uppercase; letter-spacing:.05em;
+  }
+  .field input{
+    font-family:var(--font-body); font-size:1rem; text-transform:none; letter-spacing:normal;
+    color:var(--chalk); background:var(--bg-deep); border:2px solid var(--wood);
+    border-radius:10px; padding:12px 14px;
+  }
+  .field input:focus{ outline:none; border-color:var(--brass); box-shadow:0 0 0 3px rgba(212,162,76,.2); }
+  fieldset.field{ border:none; padding:0; margin:0 0 16px; }
+  fieldset.field legend{ padding:0; margin-bottom:6px; }
+
+  .toggle-row{ display:flex; gap:10px; margin-top:2px; }
+  .toggle{
+    flex:1; position:relative; display:flex; align-items:center; justify-content:center;
+    padding:12px 8px; border:2px solid var(--wood); border-radius:12px; cursor:pointer;
+    font-weight:700; font-size:.82rem; text-align:center; transition:.15s; color:var(--chalk-dim);
+    text-transform:none; letter-spacing:normal;
+  }
+  .toggle input{ position:absolute; opacity:0; pointer-events:none; }
+  .toggle.active{ border-color:var(--brass); background:rgba(212,162,76,.12); color:var(--brass-bright); }
+
+  .names-list{ display:flex; flex-direction:column; }
+
+  .btn{
+    font-family:var(--font-display); letter-spacing:.6px; text-transform:uppercase;
+    font-size:.95rem; padding:14px 18px; border-radius:12px; border:none; cursor:pointer;
+    width:100%; transition:.12s;
+  }
+  .btn-primary{
+    background:linear-gradient(160deg, var(--brass-bright), var(--brass));
+    color:var(--wood-dark);
+    box-shadow:0 4px 0 var(--wood-dark), 0 8px 18px rgba(0,0,0,.35);
+  }
+  .btn-primary:hover{ transform:translateY(-2px); }
+  .btn-primary:active{ transform:translateY(2px); box-shadow:0 2px 0 var(--wood-dark); }
+  .btn-outline{ background:transparent; border:2px solid var(--brass); color:var(--brass-bright); }
+  .btn-outline:hover{ background:rgba(212,162,76,.1); }
+  .btn-row{ display:flex; gap:10px; margin-top:6px; }
+  .btn-row .btn{ flex:1; }
+  @media (max-width:380px){ .btn-row{ flex-direction:column; } }
+
+  .mini-board{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .chip{
+    display:flex; align-items:center; gap:6px; background:var(--bg-deep);
+    border:1px solid var(--wood-dark); border-radius:999px; padding:6px 12px; font-size:.78rem;
+  }
+  .chip-active{ border-color:var(--brass); background:rgba(212,162,76,.15); box-shadow:0 0 0 1px var(--brass); }
+  .chip-name{ font-weight:700; color:var(--chalk-dim); }
+  .chip-active .chip-name{ color:var(--chalk); }
+  .chip-score{ font-family:var(--font-display); color:var(--brass-bright); }
+
+  .turn-card{
+    background:rgba(0,0,0,.15); border:2px dashed var(--wood); border-radius:16px;
+    padding:28px 20px; text-align:center;
+  }
+  .frog-mini{ font-size:2.4rem; display:inline-block; animation:float 2.4s ease-in-out infinite; }
+  .player-name{
+    font-family:var(--font-display); font-size:clamp(1.7rem,7vw,2.4rem); color:var(--chalk);
+    margin:2px 0 18px; text-transform:uppercase; letter-spacing:1px;
+  }
+  .score-input{
+    width:100%; font-family:var(--font-display); font-size:3rem; text-align:center;
+    background:transparent; border:none; border-bottom:3px solid var(--brass);
+    color:var(--brass-bright); padding:6px; margin-bottom:18px; outline:none;
+  }
+  .score-input:focus{ border-bottom-color:var(--brass-bright); }
+
+  .standings{ display:flex; flex-direction:column; gap:10px; margin:18px 0; }
+  .standing-row{
+    display:flex; align-items:center; gap:14px; background:rgba(0,0,0,.15);
+    border:1px solid var(--wood-dark); border-radius:14px; padding:10px 14px;
+  }
+  .hole{
+    width:50px; height:50px; border-radius:50%; flex-shrink:0; display:flex;
+    align-items:center; justify-content:center; font-family:var(--font-display);
+    font-size:1.05rem; color:var(--chalk);
+    background:radial-gradient(circle at 35% 30%, #000000aa, var(--bg-deep) 70%);
+    border:3px solid var(--brass); box-shadow:inset 0 3px 6px rgba(0,0,0,.6);
+  }
+  .hole-gold{
+    width:62px; height:62px; font-size:1.2rem; border-color:var(--brass-bright);
+    background:radial-gradient(circle at 35% 30%, var(--frog), var(--frog-dark) 75%);
+    animation:pulseGlow 2s ease-in-out infinite;
+  }
+  .hole-silver{ border-color:var(--silver); }
+  .hole-bronze{ border-color:var(--bronze); }
+  .standing-info{ display:flex; flex-direction:column; }
+  .standing-medal{ font-size:.78rem; opacity:.85; }
+  .standing-name{ font-weight:700; font-size:1.02rem; }
+
+  .winner-screen{ text-align:center; }
+  .frog-celebrate{ font-size:3rem; display:inline-block; animation:hop 1s ease-in-out infinite; }
+  .winner-score{ font-family:var(--font-display); font-size:1.4rem; color:var(--brass-bright); margin:4px 0 10px; }
+
+  .winner-banner{
+    display:flex; align-items:center; gap:16px;
+    background:linear-gradient(135deg, rgba(212,162,76,.16), transparent);
+    border:2px solid var(--brass); border-radius:16px; padding:14px 16px; margin:16px 0;
+  }
+  .winner-banner .frog-celebrate{ font-size:2.4rem; }
+  .winner-name{ font-family:var(--font-display); font-size:1.3rem; color:var(--brass-bright); margin:2px 0; }
+  .winner-banner .winner-score{ font-size:1rem; margin:0; color:var(--chalk); }
+
+  @keyframes float{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-6px); } }
+  @keyframes hop{ 0%,100%{ transform:translateY(0) rotate(-4deg); } 50%{ transform:translateY(-10px) rotate(4deg); } }
+  @keyframes pulseGlow{
+    0%,100%{ box-shadow:0 0 0 3px var(--brass-bright), 0 0 12px rgba(212,162,76,.5), inset 0 3px 6px rgba(0,0,0,.5); }
+    50%{ box-shadow:0 0 0 3px var(--brass-bright), 0 0 24px rgba(212,162,76,.9), inset 0 3px 6px rgba(0,0,0,.5); }
+  }
+  @keyframes fadeSlide{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+  .screen-enter{ animation:fadeSlide .35s ease; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="app-wrap">
+      <div class="app-header">
+        <span class="logo-frog">🐸</span>
+        <h1>Bolirana</h1>
+      </div>
+      <div class="frame">
+        <div class="frame-inner" id="app"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  function defaultState(){
+    return {
+      screen:'setup1',
+      numPlayers:4,
+      mode:'target',
+      targetScore:21,
+      maxRounds:5,
+      players:[],
+      round:1,
+      turnIndex:0,
+      pendingWinner:null,
+      finishingAfterWinner:false,
+      podium: []
+    };
+  }
+  let state = defaultState();
+
+  function clampInt(v,min,max,fallback){
+    v = parseInt(v,10);
+    if(isNaN(v)) return fallback;
+    return Math.min(max, Math.max(min, v));
+  }
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function rankedPlayers(){
+    const arr = state.players.map((p,i)=>({...p, id:i}));
+    
+    if(state.mode === 'target') {
+      arr.sort((a,b) => {
+        const rA = state.podium.findIndex(x => x.id === a.id);
+        const rB = state.podium.findIndex(x => x.id === b.id);
+        if(rA !== -1 && rB !== -1) return rA - rB;
+        if(rA !== -1) return -1;
+        if(rB !== -1) return 1;
+        return b.total - a.total;
+      });
+      arr.forEach((p, i) => {
+        const podIndex = state.podium.findIndex(x => x.id === p.id);
+        p.rank = podIndex !== -1 ? podIndex + 1 : state.podium.length + 1;
+      });
+    } else {
+      arr.sort((a,b)=> b.total - a.total);
+      let rank = 0, prevScore = null;
+      arr.forEach((p,i)=>{
+        if(p.total !== prevScore){ rank = i+1; prevScore = p.total; }
+        p.rank = rank;
+      });
+    }
+    return arr;
+  }
+  function holeClass(rank){
+    if(rank===1) return 'hole hole-gold';
+    if(rank===2) return 'hole hole-silver';
+    if(rank===3) return 'hole hole-bronze';
+    return 'hole';
+  }
+  function medalIcon(rank){
+    if(rank===1) return '🥇';
+    if(rank===2) return '🥈';
+    if(rank===3) return '🥉';
+    return rank + '°';
+  }
+  function standingRowHtml(p){
+    return `
+    <div class="standing-row">
+      <div class="${holeClass(p.rank)}">${p.total}</div>
+      <div class="standing-info">
+        <span class="standing-medal">${medalIcon(p.rank)}</span>
+        <span class="standing-name">${escapeHtml(p.name)}</span>
+      </div>
+    </div>`;
+  }
+
+  function render(){
+    const el = document.getElementById('app');
+    el.classList.remove('screen-enter');
+    switch(state.screen){
+      case 'setup1': el.innerHTML = setup1Html(); bindSetup1(); break;
+      case 'setup2': el.innerHTML = setup2Html(); bindSetup2(); break;
+      case 'turn': el.innerHTML = turnHtml(); bindTurn(); break;
+      case 'roundSummary': el.innerHTML = roundSummaryHtml(); bindRoundSummary(); break;
+      case 'winner': el.innerHTML = winnerHtml(); bindWinner(); break;
+      case 'final': el.innerHTML = finalHtml(); bindFinal(); break;
+    }
+    void el.offsetWidth;
+    el.classList.add('screen-enter');
+  }
+
+  // ---------- SETUP 1 ----------
+  function setup1Html(){
+    return `
+    <form id="f1" class="screen">
+      <p class="eyebrow">Marcador de</p>
+      <h1 class="title">Bolirana</h1>
+      <details class="info">
+        <summary>¿Qué es la bolirana?</summary>
+        <p>La bolirana —también llamada juego del sapo o de la rana— es un juego de puntería tradicional en Colombia. Sobre un tablero de madera se lanzan balines o argollas tratando de embocarlos en distintos huecos; el más difícil de todos, la boca de la rana, da el mayor puntaje. Cada jugador suma lo que logra en su turno y, según se acuerde, gana quien primero llegue a un puntaje meta o quien tenga más puntos al final de las rondas pactadas.</p>
+      </details>
+
+      <label class="field">
+        <span>¿Cuántos jugadores?</span>
+        <input type="number" id="numPlayers" min="1" max="10" inputmode="numeric" value="${state.numPlayers}" required>
+      </label>
+
+      <fieldset class="field">
+        <legend>¿Cómo se gana?</legend>
+        <div class="toggle-row">
+          <label class="toggle ${state.mode==='target' ? 'active':''}">
+            <input type="radio" name="mode" value="target" ${state.mode==='target' ? 'checked':''}>
+            <span>🎯 Puntaje objetivo</span>
+          </label>
+          <label class="toggle ${state.mode==='rounds' ? 'active':''}">
+            <input type="radio" name="mode" value="rounds" ${state.mode==='rounds' ? 'checked':''}>
+            <span>🔁 Número de rondas</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <label class="field" id="targetField" style="${state.mode==='target' ? '' : 'display:none'}">
+        <span>Puntaje para ganar</span>
+        <input type="number" id="targetScore" min="1" inputmode="numeric" value="${state.targetScore}">
+      </label>
+
+      <label class="field" id="roundsField" style="${state.mode==='rounds' ? '' : 'display:none'}">
+        <span>Número de rondas</span>
+        <input type="number" id="maxRounds" min="1" inputmode="numeric" value="${state.maxRounds}">
+      </label>
+
+      <button type="submit" class="btn btn-primary">Siguiente →</button>
+    </form>`;
+  }
+  function bindSetup1(){
+    const form = document.getElementById('f1');
+    form.querySelectorAll('input[name="mode"]').forEach(r=>{
+      r.addEventListener('change', ()=>{
+        const mode = form.querySelector('input[name="mode"]:checked').value;
+        document.getElementById('targetField').style.display = mode==='target' ? '' : 'none';
+        document.getElementById('roundsField').style.display = mode==='rounds' ? '' : 'none';
+        form.querySelectorAll('.toggle').forEach(t=>t.classList.remove('active'));
+        r.closest('.toggle').classList.add('active');
+      });
+    });
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const n = clampInt(document.getElementById('numPlayers').value, 1, 10, 4);
+      const mode = form.querySelector('input[name="mode"]:checked').value;
+      state.numPlayers = n;
+      state.mode = mode;
+      if(mode==='target'){
+        state.targetScore = clampInt(document.getElementById('targetScore').value, 1, 1000000, 21);
+      } else {
+        state.maxRounds = clampInt(document.getElementById('maxRounds').value, 1, 200, 5);
+      }
+      state.players = Array.from({length:n}, (_,i)=> state.players[i] ? {name:state.players[i].name, total:0} : {name:'', total:0});
+      state.screen = 'setup2';
+      render();
+    });
+  }
+
+  // ---------- SETUP 2 ----------
+  function setup2Html(){
+    return `
+    <form id="f2" class="screen">
+      <p class="eyebrow">Antes de empezar</p>
+      <h1 class="title">Nombres</h1>
+      <p class="hint">Ingresa el nombre de cada jugador, en el orden en que van a lanzar.</p>
+      <div class="names-list">
+        ${state.players.map((p,i)=>`
+          <label class="field">
+            <span>Jugador ${i+1}</span>
+            <input type="text" class="nameInput" data-i="${i}" maxlength="20" placeholder="Nombre" value="${escapeHtml(p.name)}">
+          </label>`).join('')}
+      </div>
+      <div class="btn-row">
+        <button type="button" id="backBtn" class="btn btn-outline">← Atrás</button>
+        <button type="submit" class="btn btn-primary">Iniciar partida 🐸</button>
+      </div>
+    </form>`;
+  }
+  function bindSetup2(){
+    document.getElementById('backBtn').addEventListener('click', ()=>{
+      state.screen = 'setup1';
+      render();
+    });
+    document.getElementById('f2').addEventListener('submit', e=>{
+      e.preventDefault();
+      document.querySelectorAll('.nameInput').forEach(inp=>{
+        const i = +inp.dataset.i;
+        const v = inp.value.trim();
+        state.players[i].name = v || ('Jugador ' + (i+1));
+        state.players[i].total = 0;
+      });
+      state.round = 1;
+      state.turnIndex = 0;
+      state.pendingWinner = null;
+      state.finishingAfterWinner = false;
+      state.podium = [];
+      state.screen = 'turn';
+      render();
+    });
+  }
+
+  // ---------- TURN ----------
+  function nextTurnIndex(current){
+    let idx = current + 1;
+    while(idx < state.players.length) {
+      if(state.mode === 'target' && state.podium.some(x => x.id === idx)) {
+        idx++;
+      } else {
+        return idx;
+      }
+    }
+    return idx;
+  }
+
+  function turnHtml(){
+    const p = state.players[state.turnIndex];
+    const roundLabel = state.mode==='rounds' ? `Ronda ${state.round} de ${state.maxRounds}` : `Ronda ${state.round}`;
+    
+    let goalLabel = '';
+    if(state.mode === 'target') {
+      if(state.podium.length > 0) {
+        goalLabel = ` · 🏆 1°: ${escapeHtml(state.podium[0].name)}`;
+      } else {
+        goalLabel = ` · Meta: ${state.targetScore} pts`;
+      }
+    }
+
+    return `
+    <div class="screen">
+      <p class="eyebrow">${roundLabel}${goalLabel}</p>
+      <div class="mini-board">
+        ${state.players.map((pl,i)=>`
+          <div class="chip ${i===state.turnIndex ? 'chip-active':''}">
+            <span class="chip-name">${escapeHtml(pl.name)}</span>
+            <span class="chip-score">${pl.total}</span>
+          </div>`).join('')}
+      </div>
+      <div class="turn-card">
+        <span class="frog-mini">🐸</span>
+        <p class="hint">Turno de</p>
+        <h2 class="player-name">${escapeHtml(p.name)}</h2>
+        <form id="turnForm">
+          <input type="text" id="scoreInput" class="score-input" placeholder="0" required>
+          <p class="hint" style="margin-top:-8px;">Podés anotar la suma total o los puntos por bolita separados por espacio o coma (ej: 10 50 200)</p>
+          <button type="submit" class="btn btn-primary">Anotar ✔</button>
+        </form>
+      </div>
+    </div>`;
+  }
+  function bindTurn(){
+    const input = document.getElementById('scoreInput');
+    input.focus();
+    document.getElementById('turnForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      
+      const tokens = input.value.replace(/,/g, ' ').trim().split(/\s+/);
+      let pts = 0;
+      tokens.forEach(t => {
+        const val = parseInt(t, 10);
+        if(!isNaN(val) && val > 0) pts += val;
+      });
+
+      const p = state.players[state.turnIndex];
+      p.total += pts;
+
+      if(state.mode === 'target' && p.total >= state.targetScore && !state.podium.some(x => x.id === state.turnIndex)) {
+        state.podium.push({ id: state.turnIndex, name: p.name, total: p.total });
+        
+        if(state.podium.length === 1) {
+          state.pendingWinner = { name: p.name, total: p.total };
+          state.turnIndex = nextTurnIndex(state.turnIndex);
+          state.screen = 'winner';
+          render();
+          return;
+        }
+      }
+
+      const totalActive = state.players.filter((_, idx) => !state.podium.some(x => x.id === idx)).length;
+      state.turnIndex = nextTurnIndex(state.turnIndex);
+
+      if(state.turnIndex >= state.players.length || totalActive === 0) {
+        let firstAvailable = 0;
+        while(firstAvailable < state.players.length && state.podium.some(x => x.id === firstAvailable)) {
+          firstAvailable++;
+        }
+        state.turnIndex = firstAvailable;
+        state.screen = 'roundSummary';
+        render();
+        return;
+      }
+      render();
+    });
+  }
+
+  // ---------- ROUND SUMMARY ----------
+  function roundSummaryHtml(){
+    const sorted = rankedPlayers();
+    const totalActive = state.players.filter((_, idx) => !state.podium.some(x => x.id === idx)).length;
+
+    if(state.finishingAfterWinner){
+      let labelPuestos = '';
+      if(state.podium.length > 1) {
+        labelPuestos = state.podium.map((x, idx) => ` <br>${idx+1}° Puesto: ${escapeHtml(x.name)} (${x.total} pts)`).join('');
+      } else {
+        labelPuestos = `<br>🏆 ${escapeHtml(state.pendingWinner.name)} ya ganó con ${state.pendingWinner.total} pts.`;
+      }
+
+      const forceEnd = totalActive === 0 || state.podium.length >= 3 || state.podium.length === state.players.length;
+
+      return `
+      <div class="screen">
+        <p class="eyebrow">Fin de la ronda</p>
+        <h1 class="title">Ronda ${state.round}</h1>
+        <p class="hint">${labelPuestos}<br>Podés seguir jugando rondas para definir el resto de las posiciones, o terminar aquí.</p>
+        <div class="standings">
+          ${sorted.map(p=>standingRowHtml(p)).join('')}
+        </div>
+        <div class="btn-row">
+          ${!forceEnd ? '<button id="nextRoundBtn" class="btn btn-outline">Jugar otra ronda</button>' : ''}
+          <button id="endGameBtn" class="btn btn-primary">Terminar juego</button>
+        </div>
+      </div>`;
+    }
+
+    const isLastRound = state.mode==='rounds' && state.round >= state.maxRounds;
+    const nextLabel = isLastRound ? 'Ver resultados finales 🏁' : `Comenzar ronda ${state.round+1} →`;
+    return `
+    <div class="screen">
+      <p class="eyebrow">Fin de la ronda</p>
+      <h1 class="title">Ronda ${state.round}</h1>
+      <div class="standings">
+        ${sorted.map(p=>standingRowHtml(p)).join('')}
+      </div>
+      <button id="nextRoundBtn" class="btn btn-primary">${nextLabel}</button>
+    </div>`;
+  }
+  function bindRoundSummary(){
+    const nextBtn = document.getElementById('nextRoundBtn');
+    if(nextBtn) {
+      nextBtn.addEventListener('click', ()=>{
+        if(state.finishingAfterWinner){
+          state.round += 1;
+          state.screen = 'turn';
+          render();
+          return;
+        }
+        const isLastRound = state.mode==='rounds' && state.round >= state.maxRounds;
+        if(isLastRound){
+          state.screen = 'final';
+        } else {
+          state.round += 1;
+          state.turnIndex = 0;
+          state.screen = 'turn';
+        }
+        render();
+      });
+    }
+    const endBtn = document.getElementById('endGameBtn');
+    if(endBtn){
+      endBtn.addEventListener('click', ()=>{
+        state.screen = 'final';
+        render();
+      });
+    }
+  }
+
+  // ---------- WINNER ----------
+  function winnerHtml(){
+    return `
+    <div class="screen winner-screen">
+      <p class="eyebrow">¡Meta alcanzada!</p>
+      <div class="frog-celebrate">🐸</div>
+      <h1 class="title">${escapeHtml(state.pendingWinner.name)}</h1>
+      <p class="winner-score">${state.pendingWinner.total} pts</p>
+      <p class="hint">¡Fue el primero en llegar a ${state.targetScore} puntos!</p>
+      <div class="btn-row">
+        <button id="continueBtn" class="btn btn-outline">Definir 2° y 3° puesto</button>
+        <button id="endBtn" class="btn btn-primary">Terminar juego</button>
+      </div>
+    </div>`;
+  }
+  function bindWinner(){
+    document.getElementById('continueBtn').addEventListener('click', ()=>{
+      state.finishingAfterWinner = true;
+      const totalActive = state.players.filter((_, idx) => !state.podium.some(x => x.id === idx)).length;
+      if(state.turnIndex >= state.players.length || totalActive === 0){
+        let firstAvailable = 0;
+        while(firstAvailable < state.players.length && state.podium.some(x => x.id === firstAvailable)) {
+          firstAvailable++;
+        }
+        state.turnIndex = firstAvailable;
+        state.screen = 'roundSummary';
+      } else {
+        state.screen = 'turn';
+      }
+      render();
+    });
+    document.getElementById('endBtn').addEventListener('click', ()=>{
+      state.screen = 'final';
+      render();
+    });
+  }
+
+  // ---------- FINAL ----------
+  function finalHtml(){
+    const ranked = rankedPlayers();
+    const top = ranked.slice(0,10);
+    const bannerName = state.pendingWinner ? state.pendingWinner.name : ranked[0].name;
+    const bannerScore = state.pendingWinner ? state.pendingWinner.total : ranked[0].total;
+    const heading = state.mode==='rounds' ? `Top ${top.length}` : 'Resultados finales';
+    return `
+    <div class="screen">
+      <p class="eyebrow">Partida terminada</p>
+      <h1 class="title">${heading}</h1>
+      <div class="winner-banner">
+        <span class="frog-celebrate">🏆</span>
+        <div>
+          <p class="hint" style="margin:0;">Ganador</p>
+          <p class="winner-name">${escapeHtml(bannerName)}</p>
+          <p class="winner-score">${bannerScore} pts</p>
+        </div>
+      </div>
+      <div class="standings">
+        ${top.map(p=>standingRowHtml(p)).join('')}
+      </div>
+      <button id="restartBtn" class="btn btn-primary">Volver al inicio</button>
+    </div>`;
+  }
+  function bindFinal(){
+    document.getElementById('restartBtn').addEventListener('click', ()=>{
+      state = defaultState();
+      render();
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>
